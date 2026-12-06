@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-motion="playing">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070707" />
+    <title>Gérer Build Studio — Build with a team that never leaves the studio.</title>
+    <meta
+      name="description"
+      content="A desktop studio where AI Buddies design, code, and review your web projects inside your own tools."
+    />
+    <link rel="icon" type="image/svg+xml" href="/assets/app-icon.svg" />
+    <script>
+      (function () {
+        try {
+          var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          document.documentElement.dataset.motion = reduced ? "paused" : "playing";
+        } catch (e) {
+          document.documentElement.dataset.motion = "playing";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
