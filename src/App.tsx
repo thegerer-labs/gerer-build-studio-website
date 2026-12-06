@@ -54,10 +54,11 @@ export function App() {
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const pendingFocusRestoreRef = useRef(false);
 
   const anyDialogOpen = activeModal !== null || activeLegal !== null;
 
-  // Apply inert to background when modal or drawer is open (fixes QA focus-escape blocker)
+  // Apply inert to background when modal or drawer is open, and restore focus after inert is cleared
   useEffect(() => {
     const shell = pageShellRef.current;
     if (shell) {
@@ -65,6 +66,15 @@ export function App() {
         shell.setAttribute("inert", "");
       } else {
         shell.removeAttribute("inert");
+        if (pendingFocusRestoreRef.current) {
+          pendingFocusRestoreRef.current = false;
+          const target = lastTriggerRef.current;
+          if (target && target.isConnected) {
+            target.focus();
+          } else {
+            menuBtnRef.current?.focus();
+          }
+        }
       }
     }
   }, [anyDialogOpen]);
@@ -136,26 +146,40 @@ export function App() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [drawerOpen]);
 
-  const openModal = useCallback((kind: ModalKind, triggerEl?: HTMLElement | null) => {
-    lastTriggerRef.current = triggerEl ?? (document.activeElement as HTMLElement | null);
-    setDrawerOpen(false);
-    setActiveLegal(null);
-    setActiveModal(kind);
+  const resolveReturnFocusTarget = useCallback((triggerEl?: HTMLElement | null) => {
+    const candidate = triggerEl ?? (document.activeElement as HTMLElement | null);
+    if (candidate && drawerRef.current?.contains(candidate)) {
+      return menuBtnRef.current;
+    }
+    return candidate;
   }, []);
 
-  const openLegal = useCallback((kind: LegalKind, triggerEl?: HTMLElement | null) => {
-    lastTriggerRef.current = triggerEl ?? (document.activeElement as HTMLElement | null);
-    setDrawerOpen(false);
-    setActiveModal(null);
-    setActiveLegal(kind);
-  }, []);
+  const openModal = useCallback(
+    (kind: ModalKind, triggerEl?: HTMLElement | null) => {
+      lastTriggerRef.current = resolveReturnFocusTarget(triggerEl);
+      pendingFocusRestoreRef.current = false;
+      setDrawerOpen(false);
+      setActiveLegal(null);
+      setActiveModal(kind);
+    },
+    [resolveReturnFocusTarget],
+  );
+
+  const openLegal = useCallback(
+    (kind: LegalKind, triggerEl?: HTMLElement | null) => {
+      lastTriggerRef.current = resolveReturnFocusTarget(triggerEl);
+      pendingFocusRestoreRef.current = false;
+      setDrawerOpen(false);
+      setActiveModal(null);
+      setActiveLegal(kind);
+    },
+    [resolveReturnFocusTarget],
+  );
 
   const closeAllModals = useCallback(() => {
+    pendingFocusRestoreRef.current = true;
     setActiveModal(null);
     setActiveLegal(null);
-    window.requestAnimationFrame(() => {
-      lastTriggerRef.current?.focus();
-    });
   }, []);
 
   return (
@@ -261,14 +285,14 @@ export function App() {
                   <button
                     type="button"
                     className="btn btn--primary"
-                    onClick={(e) => openModal("demo", e.currentTarget)}
+                    onClick={() => openModal("demo", menuBtnRef.current)}
                   >
                     Book a demo
                   </button>
                   <button
                     type="button"
                     className="btn btn--secondary"
-                    onClick={(e) => openModal("waitlist", e.currentTarget)}
+                    onClick={() => openModal("waitlist", menuBtnRef.current)}
                   >
                     Join the waitlist
                   </button>

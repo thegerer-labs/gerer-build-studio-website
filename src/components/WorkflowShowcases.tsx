@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { BuddyAvatar, MAUS_COLORS } from "./BuddyAvatar";
 
 export function WorkflowShowcases() {
@@ -8,6 +8,30 @@ export function WorkflowShowcases() {
 
   // Step 3 (Build) interactive file tabs
   const [codeTab, setCodeTab] = useState<"html" | "css">("html");
+  const htmlTabRef = useRef<HTMLButtonElement>(null);
+  const cssTabRef = useRef<HTMLButtonElement>(null);
+
+  const selectCodeTab = (next: "html" | "css") => {
+    setCodeTab(next);
+    if (next === "html") {
+      htmlTabRef.current?.focus();
+    } else {
+      cssTabRef.current?.focus();
+    }
+  };
+
+  const handleCodeTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectCodeTab(codeTab === "html" ? "css" : "html");
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      selectCodeTab("html");
+    } else if (event.key === "End") {
+      event.preventDefault();
+      selectCodeTab("css");
+    }
+  };
 
   // Step 4 (Review) interactive comment pins + resolve toggle
   const [activePin, setActivePin] = useState<"pin1" | "area2">("pin1");
@@ -195,20 +219,30 @@ export function WorkflowShowcases() {
                   <div className="showcase-bar showcase-bar--tabs">
                     <div className="code-tabs" role="tablist" aria-label="Edited files">
                       <button
+                        ref={htmlTabRef}
+                        id="build-tab-html"
                         type="button"
                         role="tab"
                         aria-selected={codeTab === "html"}
+                        aria-controls="build-panel-code"
+                        tabIndex={codeTab === "html" ? 0 : -1}
                         className={`code-tab ${codeTab === "html" ? "is-active" : ""}`}
                         onClick={() => setCodeTab("html")}
+                        onKeyDown={handleCodeTabKeyDown}
                       >
                         index.html
                       </button>
                       <button
+                        ref={cssTabRef}
+                        id="build-tab-css"
                         type="button"
                         role="tab"
                         aria-selected={codeTab === "css"}
+                        aria-controls="build-panel-code"
+                        tabIndex={codeTab === "css" ? 0 : -1}
                         className={`code-tab ${codeTab === "css" ? "is-active" : ""}`}
                         onClick={() => setCodeTab("css")}
+                        onKeyDown={handleCodeTabKeyDown}
                       >
                         styles.css
                       </button>
@@ -225,7 +259,13 @@ export function WorkflowShowcases() {
                     </div>
                   </div>
 
-                  <pre className="code-pane" aria-label={codeTab === "html" ? "index.html diff" : "styles.css diff"}>
+                  <pre
+                    id="build-panel-code"
+                    role="tabpanel"
+                    tabIndex={0}
+                    aria-labelledby={codeTab === "html" ? "build-tab-html" : "build-tab-css"}
+                    className="code-pane"
+                  >
                     {codeTab === "html" ? (
                       <code>
                         <span className="code-line">{"  <section class=\"hero\" id=\"top\">"}</span>

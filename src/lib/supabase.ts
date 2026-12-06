@@ -62,7 +62,6 @@ export async function submitDemoRequest(payload: WebsiteFormPayload): Promise<vo
     field_of_interest: payload.field_of_interest,
     notes: cleanOptional(payload.notes),
     source: "website",
-    user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
   });
 
   if (error) {
@@ -87,7 +86,6 @@ export async function submitWaitlistSignup(payload: WebsiteFormPayload): Promise
     field_of_interest: payload.field_of_interest,
     notes: cleanOptional(payload.notes),
     source: "website",
-    user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
   });
 
   if (error) {
