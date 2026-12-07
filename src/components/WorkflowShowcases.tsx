@@ -1,61 +1,377 @@
-import { useRef, useState, type KeyboardEvent } from "react";
-import { BuddyAvatar, MAUS_COLORS } from "./BuddyAvatar";
+/**
+ * How it works — five steps (one-to-one-parity-spec.md §4.3). Each frame is a
+ * crop of the same workspace at natural size: the room column, the app's own
+ * GoalsPanel against the in-memory goals backend, and the quick preview with
+ * the app's source view and comments drawer.
+ */
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { AppFrame } from "../app-ui/AppFrame";
+import { RoomColumn } from "../app-ui/shells/RoomColumn";
+import { QuickPreview, type PreviewTab } from "../app-ui/shells/QuickPreview";
+import { useInView, useShowcaseTimeline } from "../app-ui/useShowcaseTimeline";
+import { useMediaQuery, useTypewriter } from "../app-ui/hooks";
+import { createDemoGoals, type DemoGoalsBackend } from "../app-ui/data/demoGoalsApi";
+import { BOTS, COMMENTS, GOALS, MSG, PROJECT, PROPOSED_GOAL_ID, ROOM, activity, at, botById } from "../app-ui/data/northstar";
+import { formatCommentsHandoff } from "../app-ui/vendor/server/preview-comments-model";
+import { GoalsPanel } from "@/components/GoalsPanel";
+import { summarizeGoals, type GoalRecord } from "@/lib/goals";
+import { DemoStoreProvider, EMPTY_DEMO_STATE, useDemoStore, type Group, type Message } from "@/state/store";
+import type { PreviewComment } from "@/lib/previewCommentsStore";
+
+const GOAL_SUMMARY = summarizeGoals(GOALS);
+const SOSO_WORK = [activity("w-s1", "soso", "Write", at(10, 9)), activity("w-s2", "soso", "Edit", at(10, 10))];
+
+function Step({
+  num,
+  title,
+  desc,
+  caption,
+  alt,
+  children,
+  reset,
+}: {
+  num: string;
+  title: string;
+  desc: string;
+  caption: string;
+  alt?: boolean;
+  children: ReactNode;
+  reset?: { onReset: () => void; disabled: boolean };
+}) {
+  return (
+    <li className={`workflow-step ${alt ? "workflow-step--alt" : ""}`}>
+      <figure className="workflow-figure">
+        <div className="workflow-showcase">
+          {children}
+          {reset && (
+            <button type="button" className="showcase-reset" onClick={reset.onReset} disabled={reset.disabled}>
+              Reset
+            </button>
+          )}
+        </div>
+        <figcaption className="workflow-copy">
+          <span className="workflow-num" aria-hidden="true">
+            {num}
+          </span>
+          <h3 className="workflow-title">{title}</h3>
+          <p className="workflow-desc">{desc}</p>
+          <p className="workflow-caption">{caption}</p>
+        </figcaption>
+      </figure>
+    </li>
+  );
+}
+
+// ── 01 Ask ──────────────────────────────────────────────────────────────────
+
+const ASK_STEPS = [0, 2600, 3200, 4600, 7600];
+
+function AskFrame({ narrow }: { narrow: boolean }) {
+  const [ref, inView] = useInView<HTMLDivElement>();
+  const { step } = useShowcaseTimeline({ steps: ASK_STEPS, loopHoldMs: 5000, inView, interacted: false });
+  const typed = useTypewriter(MSG.brief.text ?? "", step === 0, 2200);
+  const streamed = useTypewriter(MSG.plan.text ?? "", step === 3, 2800);
+  const yv = botById("yv");
+  const messages: Message[] = step >= 1 ? (step >= 4 ? [MSG.brief, MSG.plan] : [MSG.brief]) : [];
+  const speaker = step === 2 ? { bot: yv } : step === 3 ? { bot: yv, streaming: streamed } : null;
+  return (
+    <div ref={ref}>
+      <AppFrame
+        width={narrow ? 390 : 720}
+        height={narrow ? 560 : 520}
+        label="Ask step demo"
+        summary="You type a brief to Yv in the Northstar Website room and send it; Yv thinks, then replies with the plan and hands off to Z."
+      >
+        <RoomColumn
+          group={{ ...ROOM, busyBotId: step === 2 || step === 3 ? "yv" : null }}
+          members={BOTS}
+          messages={messages}
+          speaker={speaker}
+          memberStates={{ yv: step === 2 ? "thinking" : step === 3 ? "writing" : "idle" }}
+          layout={narrow ? "tight" : "standard"}
+          goalSummary={GOAL_SUMMARY}
+          composerText={step === 0 ? typed : ""}
+          headerInert
+        />
+      </AppFrame>
+    </div>
+  );
+}
+
+// ── 02 Plan / 05 Done: the app's GoalsPanel on the in-memory goals backend ──
+
+function useGoalsDemo(room: Group, seed: GoalRecord[]) {
+  const backend = useMemo<DemoGoalsBackend>(() => createDemoGoals(room.id, seed), [room.id, seed]);
+  // Layout effect: runs before GoalsPanel's own fetch effect, so its first load is answered.
+  useLayoutEffect(() => backend.register(), [backend]);
+  const store = useDemoStore(() => ({ ...EMPTY_DEMO_STATE, bots: BOTS, groups: [room] }));
+  const scopeKey = `room:${room.id}`;
+  const reset = () => {
+    backend.reset();
+    store.dispatch({ type: "goalsSet", scopeKey, goals: backend.list() });
+  };
+  const goals = store.state.goalsByScope[scopeKey];
+  return { backend, store, reset, goals, scopeKey };
+}
+
+function GoalsFrame({ room, store, narrow, label, summary }: {
+  room: Group;
+  store: ReturnType<typeof useDemoStore>;
+  narrow: boolean;
+  label: string;
+  summary: string;
+}) {
+  return (
+    <DemoStoreProvider value={store}>
+      <AppFrame fluid width={narrow ? 390 : 400} height={narrow ? 560 : 600} label={label} summary={summary}>
+        <GoalsPanel
+          scope={{ kind: "room", group: room, members: BOTS }}
+          docked={false}
+          touchesRightEdge={false}
+          className="w-full max-w-none border-l-0 shadow-none"
+        />
+      </AppFrame>
+    </DemoStoreProvider>
+  );
+}
+
+const PLAN_ROOM: Group = { ...ROOM, messages: [MSG.brief, MSG.plan] };
+
+function PlanStep({ narrow }: { narrow: boolean }) {
+  const { store, reset, goals } = useGoalsDemo(PLAN_ROOM, GOALS);
+  const pristine = goals?.find((g) => g.id === PROPOSED_GOAL_ID)?.status === "proposed";
+  return (
+    <Step
+      num="02"
+      title="Plan"
+      desc="Yv proposes goals. You approve before work starts."
+      caption="Proposed goal — Approve or Reject with note"
+      alt
+      reset={{ onReset: reset, disabled: goals === undefined || pristine }}
+    >
+      <GoalsFrame
+        room={PLAN_ROOM}
+        store={store}
+        narrow={narrow}
+        label="Goals panel demo"
+        summary="The room's Goals panel: the landing page goal with three sub-goals, and a new goal Yv proposed. Approve adds it to the plan; Reject with note drops it."
+      />
+    </Step>
+  );
+}
+
+const DONE_ROOM: Group = { ...ROOM, id: "room-northstar-done", threadId: "t-room-northstar-done", messages: [MSG.review] };
+const DONE_SEED: GoalRecord[] = GOALS.filter((g) => g.id !== PROPOSED_GOAL_ID).map((g) => ({
+  ...g,
+  scope: { kind: "room", id: DONE_ROOM.id },
+}));
+const DONE_STEPS = [0, 1600, 2600];
+
+function DoneStep({ narrow }: { narrow: boolean }) {
+  const [ref, inView] = useInView<HTMLDivElement>();
+  const { backend, store, scopeKey } = useGoalsDemo(DONE_ROOM, DONE_SEED);
+  const { step } = useShowcaseTimeline({ steps: DONE_STEPS, loopHoldMs: 6000, inView, interacted: false });
+  const { dispatch } = store;
+
+  // QA passes, then the main goal completes — through the app's own GoalStore rules.
+  useEffect(() => {
+    if (step === 0) backend.reset();
+    const finish = (id: string) => {
+      const goal = backend.store.get(id);
+      if (goal && goal.status !== "done") backend.store.update(id, { revision: goal.revision, status: "done" }, { actor: { kind: "user" } });
+    };
+    if (step >= 1) finish("g-qa");
+    if (step >= 2) finish("g-main");
+    dispatch({ type: "goalsSet", scopeKey, goals: backend.list() });
+  }, [step, backend, dispatch, scopeKey]);
+
+  return (
+    <Step
+      num="05"
+      title="Done"
+      desc="Every goal is checked off. You get the last look."
+      caption="Progress at 100% — Dell's sign-off on index.html"
+    >
+      <div ref={ref} className="workflow-split">
+        {!narrow && (
+          <AppFrame width={520} height={600} label="Final QA message demo" summary="Dell reports the responsive and contrast review of index.html and hands it to you for a final look.">
+            <RoomColumn group={DONE_ROOM} members={BOTS} messages={[MSG.review]} goalSummary={GOAL_SUMMARY} showHeader={false} showComposer={false} />
+          </AppFrame>
+        )}
+        <GoalsFrame
+          room={DONE_ROOM}
+          store={store}
+          narrow={narrow}
+          label="Completed goals demo"
+          summary="The Goals panel at completion: every sub-goal checked and the progress bar full."
+        />
+      </div>
+    </Step>
+  );
+}
+
+// ── 03 Build ────────────────────────────────────────────────────────────────
+
+const BUILD_TABS: PreviewTab[] = [
+  { id: "tab-index", title: "index.html", file: "index.html" },
+  { id: "tab-styles", title: "styles.css", file: "styles.css" },
+];
+
+function BuildStep({ narrow }: { narrow: boolean }) {
+  const [tab, setTab] = useState(BUILD_TABS[0].id);
+  const [sourceMode, setSourceMode] = useState(true);
+  const preview = (
+    <QuickPreview
+      width={narrow ? 390 : 560}
+      tabs={BUILD_TABS}
+      activeTabId={tab}
+      onSelectTab={setTab}
+      comments={[]}
+      onCommentsChange={() => {}}
+      drawerOpen={false}
+      onDrawerOpenChange={() => {}}
+      sourceMode={sourceMode}
+      onSourceModeChange={setSourceMode}
+    />
+  );
+  return (
+    <Step
+      num="03"
+      title="Build"
+      desc="Each Buddy works in their role on your project."
+      caption="SoSo's index.html in the Studio Preview source view"
+    >
+      <AppFrame
+        width={narrow ? 390 : 980}
+        height={narrow ? 600 : 560}
+        label="Build step demo"
+        summary="SoSo works on the project while Studio Preview shows index.html in its source view; the tabs switch between index.html and styles.css, and Back to live preview shows the page."
+      >
+        <div className="flex h-full w-full overflow-hidden bg-app">
+          {!narrow && (
+            <RoomColumn group={{ ...ROOM, busyBotId: "soso" }} members={BOTS} messages={[MSG.tokens, ...SOSO_WORK]} goalSummary={GOAL_SUMMARY} showHeader={false} showComposer={false} />
+          )}
+          {preview}
+        </div>
+      </AppFrame>
+    </Step>
+  );
+}
+
+// ── 04 Review ───────────────────────────────────────────────────────────────
+
+function ReviewStep({ narrow }: { narrow: boolean }) {
+  const [comments, setComments] = useState<PreviewComment[]>(COMMENTS);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [composer, setComposer] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+  // ≤900px shows one pane at a time, as the app does on a phone: the handoff
+  // switches to the room so the visitor sees the draft in the message box.
+  const [mobilePane, setMobilePane] = useState<"room" | "preview">("preview");
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2800);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const pristine = comments === COMMENTS && drawerOpen && !composer && !activeId && mobilePane === "preview";
+  const reset = () => {
+    setMobilePane("preview");
+    setComments(COMMENTS);
+    setDrawerOpen(true);
+    setActiveId(null);
+    setComposer("");
+    setToast(null);
+  };
+
+  // "Send to Buddy" puts a comments handoff in the room's message box (MobilePreviewPanel.tsx:209).
+  const send = (ids?: string[]) => {
+    const chosen = ids ?? comments.filter((c) => c.status === "open").map((c) => c.id);
+    if (!chosen.length) return;
+    const subset = ids && ids.length !== comments.filter((c) => c.status === "open").length;
+    const text = formatCommentsHandoff(
+      { projectId: PROJECT.id, path: "index.html", comments },
+      { ...(subset ? { ids: chosen } : {}), projectMention: PROJECT.mention },
+    );
+    if (!text) return;
+    setComposer(text);
+    setToast(`Added ${chosen.length} comment${chosen.length === 1 ? "" : "s"} to your message to ${ROOM.name}`);
+    setDrawerOpen(false);
+    setMobilePane("room");
+  };
+
+  const preview = (
+    <QuickPreview
+      width={narrow ? 390 : 520}
+      comments={comments}
+      onCommentsChange={setComments}
+      drawerOpen={drawerOpen}
+      onDrawerOpenChange={setDrawerOpen}
+      activeId={activeId}
+      onActiveIdChange={(id) => {
+        setActiveId(id);
+        if (id) setDrawerOpen(true);
+      }}
+      onSend={send}
+      toast={toast}
+    />
+  );
+
+  return (
+    <Step
+      num="04"
+      title="Review"
+      desc="Work returns for your comments in Preview."
+      caption="Pin 1 and Area 2 on the live index.html in Studio Preview"
+      alt
+      reset={{ onReset: reset, disabled: pristine }}
+    >
+      {narrow && (
+        <div className="hero-frame-bar">
+          <div className="segmented" role="tablist" aria-label="Review demo panes">
+            {(["room", "preview"] as const).map((pane) => (
+              <button
+                key={pane}
+                type="button"
+                role="tab"
+                aria-selected={mobilePane === pane}
+                className={`segmented__item ${mobilePane === pane ? "is-active" : ""}`}
+                onClick={() => setMobilePane(pane)}
+              >
+                {pane === "room" ? "Room chat" : "Preview"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <AppFrame
+        width={narrow ? 390 : 940}
+        height={narrow ? 640 : 600}
+        label="Review step demo"
+        summary="Studio Preview with Dell's two comments: a pin on the call-to-action and an area on the headline. Resolve moves a comment to Resolved; Send all open adds them to your message to the room."
+      >
+        <div className="flex h-full w-full overflow-hidden bg-app">
+          {(!narrow || mobilePane === "room") && (
+            <RoomColumn
+              group={ROOM}
+              members={BOTS}
+              messages={[MSG.built]}
+              goalSummary={GOAL_SUMMARY}
+              layout={narrow ? "tight" : "standard"}
+              showHeader={false}
+              composerText={composer}
+            />
+          )}
+          {(!narrow || mobilePane === "preview") && preview}
+        </div>
+      </AppFrame>
+    </Step>
+  );
+}
 
 export function WorkflowShowcases() {
-  // Step 2 (Plan) interactive approval gate
-  const [planState, setPlanState] = useState<"proposed" | "approved" | "rejected">("proposed");
-  const [rejectNote, setRejectNote] = useState("");
-
-  // Step 3 (Build) interactive file tabs
-  const [codeTab, setCodeTab] = useState<"html" | "css">("html");
-  const htmlTabRef = useRef<HTMLButtonElement>(null);
-  const cssTabRef = useRef<HTMLButtonElement>(null);
-
-  const selectCodeTab = (next: "html" | "css") => {
-    setCodeTab(next);
-    if (next === "html") {
-      htmlTabRef.current?.focus();
-    } else {
-      cssTabRef.current?.focus();
-    }
-  };
-
-  const handleCodeTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      selectCodeTab(codeTab === "html" ? "css" : "html");
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      selectCodeTab("html");
-    } else if (event.key === "End") {
-      event.preventDefault();
-      selectCodeTab("css");
-    }
-  };
-
-  // Step 4 (Review) interactive comment pins + resolve toggle
-  const [activePin, setActivePin] = useState<"pin1" | "area2">("pin1");
-  const [resolvedPins, setResolvedPins] = useState<{ pin1: boolean; area2: boolean }>({
-    pin1: false,
-    area2: false,
-  });
-
-  // Step 5 (Done) interactive local file tree
-  const [selectedFile, setSelectedFile] = useState<string>("index.html");
-
-  const FILES = [
-    { name: "index.html", meta: "4.2 KB · Approved", note: "Semantic landmarks, accessible modals, clean copy." },
-    { name: "styles.css", meta: "9.8 KB · Approved", note: "Obsidian tokens, 3:1+ field borders, 44px mobile targets." },
-    { name: "main.js", meta: "3.1 KB · Approved", note: "Synced Play/Pause motion and live form handling." },
-    { name: "assets/", meta: "4 files · Ready", note: "App mark and crisp vector graphics." },
-  ];
-
-  const activeFileInfo = FILES.find((f) => f.name === selectedFile) ?? FILES[0];
-
-  const toggleResolve = (pin: "pin1" | "area2") => {
-    setResolvedPins((prev) => ({ ...prev, [pin]: !prev[pin] }));
-  };
-
+  const narrow = useMediaQuery("(max-width: 900px)");
   return (
     <section id="how-it-works" className="section section--hairline">
       <div className="container">
@@ -64,358 +380,13 @@ export function WorkflowShowcases() {
         </div>
 
         <ol className="workflow-list">
-          {/* Step 1: Ask */}
-          <li className="workflow-step">
-            <figure className="workflow-figure">
-              <div className="workflow-showcase">
-                <div className="showcase-frame">
-                  <div className="showcase-bar">
-                    <span className="studio-project-pill">#northstar-web</span>
-                    <span className="showcase-bar__title">Northstar Website</span>
-                  </div>
-                  <div className="ask-stream">
-                    <div className="ask-bubble ask-bubble--user">
-                      <span className="ask-author">You</span>
-                      <p>
-                        <span className="mention-chip">@Yv</span> Let&apos;s refresh the{" "}
-                        <code>#northstar-web</code> landing page with sharper contrast and interactive review states.
-                      </p>
-                    </div>
-                    <div className="ask-bubble ask-bubble--buddy">
-                      <BuddyAvatar color={MAUS_COLORS.purple} mood="thinking" size={34} />
-                      <div>
-                        <span className="ask-author">Yv · Drafting goals</span>
-                        <p className="ask-typing">
-                          Breaking this into Design, Build, and QA goals for your approval
-                          <span className="typing-dots" aria-hidden="true">
-                            <span />
-                            <span />
-                            <span />
-                          </span>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <figcaption className="workflow-copy">
-                <span className="workflow-num" aria-hidden="true">01</span>
-                <h3 className="workflow-title">Ask</h3>
-                <p className="workflow-desc">Describe what you want in plain words.</p>
-                <p className="workflow-caption">Northstar Website room brief in chat</p>
-              </figcaption>
-            </figure>
-          </li>
-
-          {/* Step 2: Plan */}
-          <li className="workflow-step workflow-step--alt">
-            <figure className="workflow-figure">
-              <div className="workflow-showcase">
-                <div className="showcase-frame">
-                  <div className="showcase-bar">
-                    <span className="showcase-bar__title">Goals</span>
-                    <span
-                      className={`goal-status-badge is-${planState}`}
-                      aria-live="polite"
-                    >
-                      {planState === "proposed" && "Proposed"}
-                      {planState === "approved" && "Approved · In progress"}
-                      {planState === "rejected" && "Changes requested"}
-                    </span>
-                  </div>
-                  <div className="goal-panel">
-                    <div className="goal-panel__head">
-                      <BuddyAvatar
-                        color={MAUS_COLORS.purple}
-                        mood={planState === "approved" ? "celebrate" : planState === "rejected" ? "curious" : "attention"}
-                        size={38}
-                      />
-                      <div>
-                        <div className="goal-panel__title">Refresh #northstar-web landing page</div>
-                        <div className="goal-panel__meta">Proposed by Yv · Waiting on your OK</div>
-                      </div>
-                    </div>
-
-                    <ul className="goal-sublist">
-                      <li>
-                        <span className="goal-subdot" style={{ background: MAUS_COLORS.orange }} />
-                        <span>Z — Polish hero spacing &amp; mobile layout</span>
-                      </li>
-                      <li>
-                        <span className="goal-subdot" style={{ background: MAUS_COLORS.blue }} />
-                        <span>SoSo — Implement responsive HTML &amp; CSS</span>
-                      </li>
-                      <li>
-                        <span className="goal-subdot" style={{ background: MAUS_COLORS.teal }} />
-                        <span>Dell — Verify contrast &amp; keyboard flow in Preview</span>
-                      </li>
-                    </ul>
-
-                    <div className="goal-actions">
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--compact"
-                        aria-pressed={planState === "approved"}
-                        onClick={() => setPlanState("approved")}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--compact"
-                        aria-pressed={planState === "rejected"}
-                        onClick={() => setPlanState("rejected")}
-                      >
-                        Reject
-                      </button>
-                      {planState !== "proposed" && (
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--compact"
-                          onClick={() => {
-                            setPlanState("proposed");
-                            setRejectNote("");
-                          }}
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-
-                    {planState === "rejected" && (
-                      <div className="goal-reject-note">
-                        <label htmlFor="demo-reject-note" className="sr-only">
-                          Revision note for Yv
-                        </label>
-                        <input
-                          id="demo-reject-note"
-                          type="text"
-                          className="mini-input"
-                          value={rejectNote}
-                          onChange={(e) => setRejectNote(e.target.value)}
-                          placeholder="Add a note for Yv (e.g., keep it one page)…"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <figcaption className="workflow-copy">
-                <span className="workflow-num" aria-hidden="true">02</span>
-                <h3 className="workflow-title">Plan</h3>
-                <p className="workflow-desc">Yv proposes goals. You approve before work starts.</p>
-                <p className="workflow-caption">Proposed goal — Approve or Reject with note</p>
-              </figcaption>
-            </figure>
-          </li>
-
-          {/* Step 3: Build */}
-          <li className="workflow-step">
-            <figure className="workflow-figure">
-              <div className="workflow-showcase">
-                <div className="showcase-frame">
-                  <div className="showcase-bar showcase-bar--tabs">
-                    <div className="code-tabs" role="tablist" aria-label="Edited files">
-                      <button
-                        ref={htmlTabRef}
-                        id="build-tab-html"
-                        type="button"
-                        role="tab"
-                        aria-selected={codeTab === "html"}
-                        aria-controls="build-panel-code"
-                        tabIndex={codeTab === "html" ? 0 : -1}
-                        className={`code-tab ${codeTab === "html" ? "is-active" : ""}`}
-                        onClick={() => setCodeTab("html")}
-                        onKeyDown={handleCodeTabKeyDown}
-                      >
-                        index.html
-                      </button>
-                      <button
-                        ref={cssTabRef}
-                        id="build-tab-css"
-                        type="button"
-                        role="tab"
-                        aria-selected={codeTab === "css"}
-                        aria-controls="build-panel-code"
-                        tabIndex={codeTab === "css" ? 0 : -1}
-                        className={`code-tab ${codeTab === "css" ? "is-active" : ""}`}
-                        onClick={() => setCodeTab("css")}
-                        onKeyDown={handleCodeTabKeyDown}
-                      >
-                        styles.css
-                      </button>
-                    </div>
-                    <div className="code-pills">
-                      <span className="activity-pill">
-                        <BuddyAvatar color={MAUS_COLORS.orange} mood="working" size={18} />
-                        Z
-                      </span>
-                      <span className="activity-pill">
-                        <BuddyAvatar color={MAUS_COLORS.blue} mood="writing" size={18} />
-                        SoSo
-                      </span>
-                    </div>
-                  </div>
-
-                  <pre
-                    id="build-panel-code"
-                    role="tabpanel"
-                    tabIndex={0}
-                    aria-labelledby={codeTab === "html" ? "build-tab-html" : "build-tab-css"}
-                    className="code-pane"
-                  >
-                    {codeTab === "html" ? (
-                      <code>
-                        <span className="code-line">{"  <section class=\"hero\" id=\"top\">"}</span>
-                        <span className="code-line code-line--add">{"+   <h1>Ship sharper web launches.</h1>"}</span>
-                        <span className="code-line code-line--add">{"+   <button class=\"btn-primary\">Start a project</button>"}</span>
-                        <span className="code-line">{"  </section>"}</span>
-                      </code>
-                    ) : (
-                      <code>
-                        <span className="code-line">{"  .btn-primary {"}</span>
-                        <span className="code-line code-line--add">{"+   background: #0068D6; /* 5.31:1 AA */"}</span>
-                        <span className="code-line code-line--add">{"+   min-height: 48px;"}</span>
-                        <span className="code-line">{"  }"}</span>
-                      </code>
-                    )}
-                  </pre>
-                </div>
-              </div>
-
-              <figcaption className="workflow-copy">
-                <span className="workflow-num" aria-hidden="true">03</span>
-                <h3 className="workflow-title">Build</h3>
-                <p className="workflow-desc">Each Buddy works in their role and inside your apps.</p>
-                <p className="workflow-caption">Z &amp; SoSo edit index.html and styles.css</p>
-              </figcaption>
-            </figure>
-          </li>
-
-          {/* Step 4: Review */}
-          <li className="workflow-step workflow-step--alt">
-            <figure className="workflow-figure">
-              <div className="workflow-showcase">
-                <div className="showcase-frame">
-                  <div className="showcase-bar">
-                    <span className="showcase-bar__title">Studio Preview · Comments</span>
-                    <span className="showcase-bar__meta">
-                      {Number(!resolvedPins.pin1) + Number(!resolvedPins.area2)} open
-                    </span>
-                  </div>
-
-                  <div className="review-split">
-                    <div className="review-canvas">
-                      <div className="review-canvas__card">
-                        <span className="review-canvas__title">Northstar Launch</span>
-                        <span className="review-canvas__cta">Start a project</span>
-                      </div>
-                      <button
-                        type="button"
-                        className={`review-pin ${activePin === "pin1" ? "is-selected" : ""} ${resolvedPins.pin1 ? "is-resolved" : ""}`}
-                        style={{ top: "24%", right: "18%" }}
-                        aria-label="Select Pin #1 comment"
-                        aria-pressed={activePin === "pin1"}
-                        onClick={() => setActivePin("pin1")}
-                      >
-                        #1
-                      </button>
-                      <button
-                        type="button"
-                        className={`review-pin ${activePin === "area2" ? "is-selected" : ""} ${resolvedPins.area2 ? "is-resolved" : ""}`}
-                        style={{ bottom: "18%", left: "16%" }}
-                        aria-label="Select Area #2 comment"
-                        aria-pressed={activePin === "area2"}
-                        onClick={() => setActivePin("area2")}
-                      >
-                        #2
-                      </button>
-                    </div>
-
-                    <div className="review-drawer">
-                      <div className="review-thread">
-                        <div className="review-thread__top">
-                          <span className={`review-badge ${resolvedPins[activePin] ? "is-resolved" : ""}`}>
-                            {activePin === "pin1" ? "Pin #1" : "Area #2"}
-                          </span>
-                          <span className="review-thread__status">
-                            {resolvedPins[activePin] ? "Resolved" : "Open"}
-                          </span>
-                        </div>
-                        <p className="review-thread__text">
-                          {activePin === "pin1"
-                            ? "Raise CTA contrast to AA and keep the pill 48px tall."
-                            : "Keep header padding tight at 390px so nav stays single-row."}
-                        </p>
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--compact"
-                          onClick={() => toggleResolve(activePin)}
-                        >
-                          {resolvedPins[activePin] ? "Reopen" : "Resolve"}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <figcaption className="workflow-copy">
-                <span className="workflow-num" aria-hidden="true">04</span>
-                <h3 className="workflow-title">Review</h3>
-                <p className="workflow-desc">Work returns for your comments in Preview.</p>
-                <p className="workflow-caption">Pin #1 &amp; Area #2 on live index.html in Studio Preview</p>
-              </figcaption>
-            </figure>
-          </li>
-
-          {/* Step 5: Done */}
-          <li className="workflow-step">
-            <figure className="workflow-figure">
-              <div className="workflow-showcase">
-                <div className="showcase-frame">
-                  <div className="showcase-bar">
-                    <span className="showcase-bar__title">~/Projects/northstar-web</span>
-                    <span className="goal-status-badge is-approved">Approved</span>
-                  </div>
-
-                  <div className="done-tree">
-                    <div className="done-tree__files" role="list">
-                      {FILES.map((file) => (
-                        <button
-                          key={file.name}
-                          type="button"
-                          className={`file-row ${selectedFile === file.name ? "is-selected" : ""}`}
-                          aria-pressed={selectedFile === file.name}
-                          onClick={() => setSelectedFile(file.name)}
-                        >
-                          <span className="file-row__name">{file.name}</span>
-                          <span className="file-row__meta">{file.meta}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="done-tree__footer">
-                      <BuddyAvatar color={MAUS_COLORS.teal} mood="success" size={34} />
-                      <div className="done-tree__summary">
-                        <strong>{activeFileInfo.name}</strong>
-                        <span>{activeFileInfo.note}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <figcaption className="workflow-copy">
-                <span className="workflow-num" aria-hidden="true">05</span>
-                <h3 className="workflow-title">Done</h3>
-                <p className="workflow-desc">Real files land in your project folder.</p>
-                <p className="workflow-caption">Approved page ready in your local #northstar-web folder</p>
-              </figcaption>
-            </figure>
-          </li>
+          <Step num="01" title="Ask" desc="Describe what you want in plain words." caption="Northstar Website room brief in chat">
+            <AskFrame narrow={narrow} />
+          </Step>
+          <PlanStep narrow={narrow} />
+          <BuildStep narrow={narrow} />
+          <ReviewStep narrow={narrow} />
+          <DoneStep narrow={narrow} />
         </ol>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BuddyAvatar, MAUS_COLORS, type BuddyMood } from "./BuddyAvatar";
+import { BuddyAvatar, BUDDY_COLORS, type MausState } from "./BuddyAvatar";
 import { submitDemoRequest, submitWaitlistSignup } from "../lib/supabase";
 
 export type ModalKind = "demo" | "waitlist";
@@ -158,7 +158,7 @@ export function FormModal({
   const notesValue = isDemo ? values.demoNotes : values.waitlistNotes;
 
   const hasValidationError = Boolean(errors.name || errors.email || errors.purpose);
-  const buddyMood: BuddyMood = isSubmitting
+  const buddyMood: MausState = isSubmitting
     ? "working"
     : statusKind === "success"
       ? "celebrate"
@@ -263,7 +263,7 @@ export function FormModal({
         <div className="modal-header">
           <div className="modal-header__left">
             <BuddyAvatar
-              color={isDemo ? MAUS_COLORS.blue : MAUS_COLORS.purple}
+              color={isDemo ? BUDDY_COLORS.Z : BUDDY_COLORS.Yv}
               mood={buddyMood}
               size={38}
             />

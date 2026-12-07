@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BuddyAvatar, MAUS_COLORS } from "./components/BuddyAvatar";
+import { BuddyAvatar, BUDDY_COLORS } from "./components/BuddyAvatar";
 import { HeroWorkspace } from "./components/HeroWorkspace";
 import { TeamStrip } from "./components/TeamStrip";
 import { WorkflowShowcases } from "./components/WorkflowShowcases";
@@ -34,11 +34,11 @@ const NAV_LINKS = [
 ];
 
 const ARC_BUDDIES = [
-  { name: "Yv", color: MAUS_COLORS.purple, mood: "proud" as const },
-  { name: "SoSo", color: MAUS_COLORS.blue, mood: "working" as const },
-  { name: "Z", color: MAUS_COLORS.orange, mood: "happy" as const },
-  { name: "Marty", color: MAUS_COLORS.pink, mood: "excited" as const },
-  { name: "Dell", color: MAUS_COLORS.teal, mood: "success" as const },
+  { name: "Yv", color: BUDDY_COLORS.Yv, mood: "proud" as const },
+  { name: "SoSo", color: BUDDY_COLORS.SoSo, mood: "working" as const },
+  { name: "Z", color: BUDDY_COLORS.Z, mood: "happy" as const },
+  { name: "Marty", color: BUDDY_COLORS.Marty, mood: "excited" as const },
+  { name: "Dell", color: BUDDY_COLORS.Dell, mood: "success" as const },
 ];
 
 export function App() {
@@ -368,7 +368,6 @@ export function App() {
                       </div>
                     </div>
                     <span className="tool-status">
-                      <span className="tool-status__dot" aria-hidden="true" />
                       Ready
                     </span>
                   </li>
@@ -392,7 +391,6 @@ export function App() {
                       </div>
                     </div>
                     <span className="tool-status">
-                      <span className="tool-status__dot" aria-hidden="true" />
                       Ready
                     </span>
                   </li>
@@ -416,7 +414,6 @@ export function App() {
                       </div>
                     </div>
                     <span className="tool-status">
-                      <span className="tool-status__dot" aria-hidden="true" />
                       Ready
                     </span>
                   </li>

@@ -1,0 +1,310 @@
+{
+  "note": "Byte-for-byte copies of Gérer Build Studio app files. Do not edit; re-run scripts/sync-app-ui.mjs.",
+  "files": [
+    {
+      "path": "src/components/BuddyAvatar.tsx",
+      "sha256": "411a3ec288c343f5f93709191d0968e3f1fe263fb574c5950908b9b572646761",
+      "bytes": 11392
+    },
+    {
+      "path": "src/components/BuddyAvatar.css",
+      "sha256": "28abf2dbd92e97eae02d5686ac5c86f09e4ec29566132b27aec71c61284c6746",
+      "bytes": 14414
+    },
+    {
+      "path": "src/components/Avatar.tsx",
+      "sha256": "31a7c70e8770444d1e2616ab45af532c9d615b2d78f0cddee34c64dfda6722a3",
+      "bytes": 5721
+    },
+    {
+      "path": "src/components/BuddyIcons.tsx",
+      "sha256": "a21c4f0cab78eb07acbee75d422db7ed1d08be7b7d0b75f2baf4737c74ac5fef",
+      "bytes": 4059
+    },
+    {
+      "path": "src/lib/mascot.ts",
+      "sha256": "54aa0b76b2d52e6469884894b05cd0d2c94d6ef8759b744e86e98777f891f1e5",
+      "bytes": 8057
+    },
+    {
+      "path": "src/lib/buddyMotion.ts",
+      "sha256": "644813e13222a6ca0d154bff5c166c41b712ffed39950f3354af665511e40333",
+      "bytes": 5620
+    },
+    {
+      "path": "src/lib/windowVisibility.ts",
+      "sha256": "3288a95ba60b62177b7612b2ccec65aeccabe552b6a34fd6d3c5b9c3f7a32d54",
+      "bytes": 6237
+    },
+    {
+      "path": "src/components/ReferencePill.tsx",
+      "sha256": "3e01328a50a782c39713753a4cfab718db2747527429cbf31fcf7e452b1b95bf",
+      "bytes": 9914
+    },
+    {
+      "path": "src/components/ProjectFileIcon.tsx",
+      "sha256": "94866d99ed39c2b7583044bb0c7ace71721687bb9c35af276d4d84d09518150f",
+      "bytes": 2067
+    },
+    {
+      "path": "src/components/FileLinkNotice.tsx",
+      "sha256": "d9114bf25386290d30e79510ecca1cc7c1dc27813e93685dac6d24d40420ca52",
+      "bytes": 1441
+    },
+    {
+      "path": "src/components/ActivityGroupPill.tsx",
+      "sha256": "b3dde76dc05b349c689439a6e29e99d62ea52febed1a1c0de00153e53855a7cd",
+      "bytes": 3950
+    },
+    {
+      "path": "src/components/TranscriptChrome.tsx",
+      "sha256": "b0a926b11e1c8f0ecb2760e5e5d3844590abda341d409335c73ed46036d572e7",
+      "bytes": 3797
+    },
+    {
+      "path": "src/lib/activitySummary.ts",
+      "sha256": "5b90ec2db46b60f55a198d25d4e4791de1cf45c5bb2fa767104aebad9aecb68b",
+      "bytes": 12105
+    },
+    {
+      "path": "src/lib/useActivityDisplay.ts",
+      "sha256": "c66a5f1760c1475b940b0442086dbe06eef70d90fe487e5a65a5c92218ee6dcf",
+      "bytes": 2147
+    },
+    {
+      "path": "src/lib/useTranscriptWindow.ts",
+      "sha256": "d8aa5139aff54be3c1dda00eb2159ccd5ec6509ac0c2990b79232e0aa3aa39e7",
+      "bytes": 8612
+    },
+    {
+      "path": "src/lib/chatScrollState.ts",
+      "sha256": "3f2e85df2d2468ea07667a1742fc58db3e4ee245607ce7b20ec90d89c3b89178",
+      "bytes": 15936
+    },
+    {
+      "path": "src/lib/pathMentions.ts",
+      "sha256": "7b050ca84a574cbea9b04784985f0e6a6c86c6a66fd964110c0e3a37011cd93f",
+      "bytes": 3051
+    },
+    {
+      "path": "src/lib/mobilePreviewUrl.ts",
+      "sha256": "efe5931782047e59c29fe6e7480f2c3367cbd9b2016a1ef9ef20a8b44896f387",
+      "bytes": 3694
+    },
+    {
+      "path": "src/lib/cn.ts",
+      "sha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+      "bytes": 169
+    },
+    {
+      "path": "src/components/PermissionModeChip.tsx",
+      "sha256": "ede51deb56a5993abc7a137ac103b11c903eb60f73d51cd4d67f0a6724161371",
+      "bytes": 19840
+    },
+    {
+      "path": "src/components/OptionCard.tsx",
+      "sha256": "09c2edca40b4697b54c9add6a3367419aff7de372f04c84458544321f584030c",
+      "bytes": 25228
+    },
+    {
+      "path": "src/components/Switch.tsx",
+      "sha256": "9bbd2901486ea488e18b41fad159f456f648fc55a26478ebbaf7b80e2ec29d66",
+      "bytes": 1263
+    },
+    {
+      "path": "src/components/ThinkingChip.tsx",
+      "sha256": "a372d93e4c3f130e0d04fb00bbb1d277bd7157d67f0d551fc6633df5a46d6ffa",
+      "bytes": 11317
+    },
+    {
+      "path": "src/lib/thinking.ts",
+      "sha256": "9a7e2aa8ad90f425a81d45a096613d017b0255b773343c81839f68b49b846f95",
+      "bytes": 8261
+    },
+    {
+      "path": "src/components/HeaderMoreMenu.tsx",
+      "sha256": "a6f3cc719cac72b2858daf1e794ae03d1b96b5bd5539ae38511882961568e0ff",
+      "bytes": 7467
+    },
+    {
+      "path": "src/components/preview-comments/CommentsDrawer.tsx",
+      "sha256": "f4704df8ca8dae5e38b237824c3d5bae2bc924491ea08745e2db7e95508719e0",
+      "bytes": 23241
+    },
+    {
+      "path": "src/components/preview-comments/CommentPopover.tsx",
+      "sha256": "6ec888e79f1ef58106ea8e906ccd86c351dbf739fe90da491846bcfe72fabb54",
+      "bytes": 4819
+    },
+    {
+      "path": "src/components/preview-comments/PreviewBottomToolbar.tsx",
+      "sha256": "14438820c7eab5aa5140cb60b34016a8f927a16979b2dd38e5841be2e435d3e8",
+      "bytes": 5703
+    },
+    {
+      "path": "src/components/preview-comments/AnnotationOverlayLayer.tsx",
+      "sha256": "963c162f9e6175817b987e166e5c031a75ba88408c6bbcb91d3c076a2eb5b888",
+      "bytes": 9277
+    },
+    {
+      "path": "src/components/PreviewSizeMenu.tsx",
+      "sha256": "2e96ff2fbddae3aab86eb1a2ddb324387ed1ec41799c5a2f7b9f8cffa33e084c",
+      "bytes": 18562
+    },
+    {
+      "path": "src/lib/previewSizes.ts",
+      "sha256": "b0c7af629d7144b60cdbb520d072d8fea82bb9fabba6b9dbce87a0a690c0d446",
+      "bytes": 13671
+    },
+    {
+      "path": "src/lib/previewAnnotations.ts",
+      "sha256": "d226b7b59bad862e9485bd2dd4a3e845750d4e5e014dacef09fff1e7fd76713e",
+      "bytes": 13592
+    },
+    {
+      "path": "src/lib/previewAnnotationsDom.ts",
+      "sha256": "084e7d46e6419d9048dbeea1c3190545c8c99f2000beb251341dd1cb398b28fb",
+      "bytes": 14571
+    },
+    {
+      "path": "src/lib/previewCommentsStore.ts",
+      "sha256": "a5428a66f07e42bae26df1ca43b11648317406d00194dcff3f627b275f28f769",
+      "bytes": 7376
+    },
+    {
+      "path": "src/lib/shortcuts.ts",
+      "sha256": "a910614396fc79efca44522919004e1e115d954abf41e4673cb428406fbf0d55",
+      "bytes": 1583
+    },
+    {
+      "path": "src/lib/platform.ts",
+      "sha256": "1c269b03bf8560e9ec1ed9ec6123af993a41e81d3ebd3106ab712285c38591ec",
+      "bytes": 1055
+    },
+    {
+      "path": "server/preview-comments-model.ts",
+      "sha256": "f2ab710a8ab8bfbf6d846ee6325c0abb00c73c9926b30f579ba2a802c3031409",
+      "bytes": 19596
+    },
+    {
+      "path": "server/prompt-types.ts",
+      "sha256": "590153ff13112fc9110416afa582392f7a3b5ed26e3943cb515469f9811c453d",
+      "bytes": 1920
+    },
+    {
+      "path": "src/components/TeamBuilderParts.tsx",
+      "sha256": "83f142c883a34e22e8451ccf2418767456d64f6cee0c3b8c20dd111408462925",
+      "bytes": 26046
+    },
+    {
+      "path": "src/components/Onboarding.css",
+      "sha256": "d8b273a0ff5f574e421b41c0d64b870df54c114f5866679f049597de4f945f84",
+      "bytes": 4289
+    },
+    {
+      "path": "src/lib/onboardingCopy.ts",
+      "sha256": "ea51eca2fc463febddcbf86eb7bfc8cc519c9ecab86e6c8316d28f6287b11659",
+      "bytes": 5788
+    },
+    {
+      "path": "src/lib/workspaceOnboarding.ts",
+      "sha256": "74fbc4f16961d744ff21b444c0120ebfe04bdb22c131a5c1a794117ce36eeabe",
+      "bytes": 14534
+    },
+    {
+      "path": "server/onboarding-proposal.ts",
+      "sha256": "7415b14d7f59657e184c5c739a85038828b343348d74cb1433c00a655e3b23ac",
+      "bytes": 6203
+    },
+    {
+      "path": "src/components/GoalsPanel.tsx",
+      "sha256": "9d12d343c906aaaca50a6aba6096e0ae1d751d9636e052c30c52a178af1d3c87",
+      "bytes": 101470
+    },
+    {
+      "path": "src/components/LiveBuddyAvatar.tsx",
+      "sha256": "3a205e9c1fccb359041be617df1a5f6a429559845ef1c055246b004378213ca1",
+      "bytes": 3700
+    },
+    {
+      "path": "src/components/RoomActivityPanel.tsx",
+      "sha256": "5113428b194b9886052bda7caff17e4de5aa9fbda44531a0edac402a42eb29b7",
+      "bytes": 12121
+    },
+    {
+      "path": "src/components/ResizeHandle.tsx",
+      "sha256": "41657508e9d81ff46215022fd6d192e5240e65dfa58cff5fc99745e5035e11db",
+      "bytes": 2549
+    },
+    {
+      "path": "src/lib/usePanelResize.ts",
+      "sha256": "3f378823d64e1f65e23cd41ea98f8278194f6f01be441e0345fd66661b6a281c",
+      "bytes": 10363
+    },
+    {
+      "path": "src/lib/panelLayout.ts",
+      "sha256": "f3ebf4bb5d9cab55caf251086706978e8797fef55901dcf7cd668d9379cf10fa",
+      "bytes": 2457
+    },
+    {
+      "path": "src/lib/layoutTokens.ts",
+      "sha256": "f3769cd86352333c422748e5be1e52b88d7879d337eb725bd4dc54b5d0d7f92c",
+      "bytes": 315
+    },
+    {
+      "path": "src/lib/roomActivity.ts",
+      "sha256": "383f9ca430ab18b48f50bdb213fe55387089b57e4513c964c28576277d6da667",
+      "bytes": 5804
+    },
+    {
+      "path": "src/lib/goals.ts",
+      "sha256": "5ae819dc2294f8f0e01b88c24ddf7dba97fd526c3451d0de3aa44c1996749c1b",
+      "bytes": 4211
+    },
+    {
+      "path": "server/goals.ts",
+      "sha256": "3dc405326aa1518d733ce5581cad0248ec6e71d9727db79a6d0c14bae0284f32",
+      "bytes": 35126
+    },
+    {
+      "path": "server/permission-types.ts",
+      "sha256": "2b8488149c783a965d42316375a13051ce34af27723e89b3ef04d5d59cd92ad7",
+      "bytes": 2004
+    },
+    {
+      "path": "server/activity-commands.ts",
+      "sha256": "3f4535a8567515b4c99a56a5c8f9e22395f8373a51ef948c3276f11c40a05ea2",
+      "bytes": 2969
+    },
+    {
+      "path": "server/contracts.ts",
+      "sha256": "639d1dd4e2ac189361525fd342a4c40bb93685b57478a8616a69a4f4598bd63a",
+      "bytes": 11402
+    },
+    {
+      "path": "server/usage-types.ts",
+      "sha256": "e45dfdb6e7dfa420ca4f2ff0df56fcbbea0a833124281e62c9287616dc01460f",
+      "bytes": 1947
+    },
+    {
+      "path": "server/previewFormats.ts",
+      "sha256": "0eb9684032c7ed0cee24f4fb4ffe9926b87f9fc88ec8bcfa8d0a05d0cb1a4416",
+      "bytes": 14415
+    }
+  ],
+  "styles": {
+    "path": "src/styles.app.css",
+    "source": "src/styles.css",
+    "sourceSha256": "c68c219cb6d1c65c3f4a43b321bc22bc919f8b3bb483ecd60f45bd07d71719f0",
+    "regions": [
+      "theme tokens",
+      "preview annotations",
+      "motion keyframes",
+      "chat markdown (base)",
+      "chat markdown (chat scale)",
+      "chat layout + reference pills",
+      "composer pills"
+    ],
+    "sha256": "105683b7a59407c336381b137ff5b01920009d94a7a1c2a40aa46891215bbac6"
+  }
+}

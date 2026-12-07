@@ -1,0 +1,72 @@
+/*
+ * App styling for the one-to-one showcases (one-to-one-parity-spec.md §1–2).
+ *
+ * - Tailwind v4 utilities only (no global preflight), generated from src/app-ui/** only,
+ *   so the site's own CSS is untouched.
+ * - Tokens, keyframes, chat and pill rules come verbatim from the app's src/styles.css
+ *   via scripts/sync-app-ui.mjs → vendor/src/styles.app.css.
+ * - The app's preflight is re-applied inside .gbs-app frames only.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+/* Site showcases (src/components) compose app classes around the vendored components too. */
+@source "../components";
+
+@import "./vendor/src/styles.app.css";
+
+@layer base {
+  /* Tailwind preflight, scoped to app frames (tailwindcss/preflight.css). */
+  .gbs-app,
+  .gbs-app *,
+  .gbs-app ::before,
+  .gbs-app ::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  .gbs-app {
+    color-scheme: dark;
+    accent-color: var(--color-accent);
+    background-color: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    text-align: left;
+    letter-spacing: normal;
+    text-transform: none;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+  }
+  .gbs-app :is(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; }
+  .gbs-app :is(ol, ul, menu) { list-style: none; }
+  .gbs-app :is(img, svg, video, canvas, iframe, embed, object) { display: block; vertical-align: middle; }
+  .gbs-app :is(img, video) { max-width: 100%; height: auto; }
+  .gbs-app :is(button, input, select, optgroup, textarea) {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+    min-height: 0;
+    min-width: 0;
+    box-shadow: none;
+  }
+  .gbs-app :is(button, [role="button"]) { cursor: pointer; }
+  .gbs-app :disabled { cursor: default; }
+  .gbs-app :is(code, kbd, samp, pre) { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 1em; }
+  .gbs-app a { color: inherit; text-decoration: inherit; }
+  .gbs-app b, .gbs-app strong { font-weight: bolder; }
+  .gbs-app textarea { resize: vertical; }
+  .gbs-app ::placeholder { opacity: 1; color: color-mix(in oklab, currentcolor 50%, transparent); }
+  .gbs-app [hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+  .gbs-app ::-webkit-scrollbar { width: 8px; height: 8px; }
+  .gbs-app ::-webkit-scrollbar-thumb { background: #3d3d3d; border-radius: 4px; }
+  .gbs-app ::-webkit-scrollbar-track { background: transparent; }
+}

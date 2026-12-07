@@ -1,111 +1,121 @@
-import { useState } from "react";
-import { BuddyAvatar, MAUS_COLORS, type BuddyMood } from "./BuddyAvatar";
+/**
+ * Team strip (one-to-one-parity-spec.md §4.2): onboarding step 4 "Review
+ * your team" — the app's TeamBuddyGrid and toolbar. Regenerate swaps to the
+ * app's own proposeTeam() output for the next purpose, after the same
+ * "Suggesting your team…" status the app shows while it waits.
+ */
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Plus, RefreshCw } from "lucide-react";
+import { AppFrame } from "../app-ui/AppFrame";
+import { INERT } from "../app-ui/shells/inert";
+import { useMediaQuery } from "../app-ui/hooks";
+import { DEVELOPMENT_TEAM } from "../app-ui/data/northstar";
+import { TeamBuddyGrid, modelOptions, toolbarButton } from "@/components/TeamBuilderParts";
+import { proposeTeam, type ProposedBuddy, type Purpose } from "@/lib/workspaceOnboarding";
+import { useSiteMotion } from "../lib/useSiteMotion";
 
-interface TeamMember {
-  name: string;
-  role: string;
-  color: string;
-  restMood: BuddyMood;
-  hoverMood: BuddyMood;
-}
-
-interface TeamPreset {
-  type: string;
-  members: TeamMember[];
-}
-
-const TEAMS: TeamPreset[] = [
-  {
-    type: "Development",
-    members: [
-      { name: "Yv", role: "CEO", color: MAUS_COLORS.purple, restMood: "proud", hoverMood: "celebrate" },
-      { name: "SoSo", role: "Developer", color: MAUS_COLORS.blue, restMood: "working", hoverMood: "excited" },
-      { name: "Z", role: "UI/UX Designer", color: MAUS_COLORS.orange, restMood: "happy", hoverMood: "playful" },
-      { name: "Marty", role: "Marketer", color: MAUS_COLORS.pink, restMood: "curious", hoverMood: "excited" },
-      { name: "Dell", role: "Tester", color: MAUS_COLORS.teal, restMood: "preview", hoverMood: "testing" },
-    ],
-  },
-  {
-    type: "Design & Brand",
-    members: [
-      { name: "Mira", role: "Creative Lead", color: MAUS_COLORS.coral, restMood: "proud", hoverMood: "happy" },
-      { name: "Z", role: "UI/UX Designer", color: MAUS_COLORS.orange, restMood: "playful", hoverMood: "excited" },
-      { name: "Aria", role: "Illustrator", color: MAUS_COLORS.pink, restMood: "happy", hoverMood: "celebrate" },
-      { name: "Leo", role: "Motion Designer", color: MAUS_COLORS.cyan, restMood: "excited", hoverMood: "working" },
-      { name: "Noah", role: "Copywriter", color: MAUS_COLORS.yellow, restMood: "curious", hoverMood: "proud" },
-    ],
-  },
-  {
-    type: "Product Launch",
-    members: [
-      { name: "Yv", role: "Lead", color: MAUS_COLORS.purple, restMood: "proud", hoverMood: "celebrate" },
-      { name: "Marty", role: "Launch Strategist", color: MAUS_COLORS.pink, restMood: "excited", hoverMood: "playful" },
-      { name: "Kai", role: "Researcher", color: MAUS_COLORS.mint, restMood: "thinking", hoverMood: "curious" },
-      { name: "SoSo", role: "Web Engineer", color: MAUS_COLORS.blue, restMood: "writing", hoverMood: "working" },
-      { name: "Dell", role: "QA Reviewer", color: MAUS_COLORS.teal, restMood: "testing", hoverMood: "success" },
-    ],
-  },
+const OPTIONS = modelOptions(null);
+const TEAMS: Array<{ focus: Purpose; team: ProposedBuddy[] }> = [
+  DEVELOPMENT_TEAM,
+  { focus: "Design", team: proposeTeam(["Design"], "") },
+  { focus: "Research", team: proposeTeam(["Research"], "") },
 ];
+const SUGGEST_MS = 700;
 
 export function TeamStrip() {
-  const [teamIndex, setTeamIndex] = useState(0);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const narrow = useMediaQuery("(max-width: 900px)");
+  const motion = useSiteMotion();
+  const [index, setIndex] = useState(0);
+  const [team, setTeam] = useState<ProposedBuddy[]>(TEAMS[0].team);
+  const [generating, setGenerating] = useState(false);
+  const [activeBuddy, setActiveBuddy] = useState<string | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const team = TEAMS[teamIndex];
+  const focus = TEAMS[index].focus;
+  const focusLabel = new Intl.ListFormat("en", { type: "conjunction" }).format([focus.toLowerCase()]);
+  const unassignedCount = team.filter((buddy) => !buddy.modelSelection).length;
 
-  const handleCycleTeam = () => {
-    setTeamIndex((prev) => (prev + 1) % TEAMS.length);
-    setHoveredIndex(null);
+  const regenerate = () => {
+    setGenerating(true);
+    setActiveBuddy(null);
+    timer.current = window.setTimeout(() => {
+      const next = (index + 1) % TEAMS.length;
+      setIndex(next);
+      setTeam(TEAMS[next].team);
+      setGenerating(false);
+    }, SUGGEST_MS);
   };
 
   return (
     <section id="buddies" className="section section--hairline">
       <div className="container">
-        <div className="section-head section-head--row">
-          <div>
-            <h2 className="section-title">A team for every job.</h2>
-          </div>
-          <button
-            type="button"
-            className="team-switcher-btn"
-            onClick={handleCycleTeam}
-            aria-label={`Showing ${team.type} team. Reload to meet another team.`}
-          >
-            <span className="team-switcher-btn__dot" aria-hidden="true" />
-            <span>{team.type} team — reload to meet another.</span>
-          </button>
+        <div className="section-head">
+          <h2 className="section-title">A team for every job.</h2>
         </div>
 
-        <div className="buddy-constellation" aria-live="polite">
-          {team.members.map((member, index) => {
-            const isHovered = hoveredIndex === index;
-            return (
-              <div
-                key={`${team.type}-${member.name}`}
-                className={`buddy-node buddy-node--${index}`}
-                tabIndex={0}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
-                onFocus={() => setHoveredIndex(index)}
-                onBlur={() => setHoveredIndex(null)}
-              >
-                <div
-                  className="buddy-node__halo"
-                  style={{ ["--halo-color" as string]: member.color }}
-                  aria-hidden="true"
+        <AppFrame
+          width={narrow ? 390 : 780}
+          label="Review your team — Gérer Build Studio onboarding demo"
+          summary={`Onboarding step: review your team. ${team.length} suggested Buddies: ${team
+            .map((b) => `${b.name}, ${b.title}`)
+            .join("; ")}. Regenerate suggests a team for another purpose.`}
+          className="app-frame--team"
+        >
+          <div className="gbs-onboard-stage w-full px-5 pt-8 pb-10 sm:px-9 md:px-12">
+            <h3 className="text-[clamp(1.6rem,2.7vw,2.15rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">
+              Review your team
+            </h3>
+            <p className="mt-2.5 max-w-[56ch] text-[14px] leading-relaxed text-ink-secondary">
+              Tailored for {focusLabel}. Click any Buddy to customize their role, responsibilities, or AI model.
+            </p>
+
+            {generating ? (
+              <p role="status" className="mt-7 flex items-center gap-2 text-[14px] text-ink-secondary">
+                <Loader2 size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                Suggesting your team…
+              </p>
+            ) : (
+              <div className="mt-7 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-ink-secondary">
+                    <span className="font-medium text-ink">
+                      {team.length} {team.length === 1 ? "Buddy" : "Buddies"}
+                    </span>
+                    {unassignedCount > 0 && (
+                      <>
+                        <span aria-hidden="true" className="text-ink-secondary/40">·</span>
+                        <span>{unassignedCount} unassigned — you can pick models anytime</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" className={toolbarButton} {...INERT}>
+                      <Plus size={14} aria-hidden="true" />
+                      Add Buddy
+                    </button>
+                    <button type="button" className={toolbarButton} onClick={regenerate}>
+                      <RefreshCw size={13} aria-hidden="true" />
+                      Regenerate
+                    </button>
+                  </div>
+                </div>
+
+                <TeamBuddyGrid
+                  team={team}
+                  options={OPTIONS}
+                  activeBuddy={activeBuddy}
+                  setActiveBuddy={setActiveBuddy}
+                  isBuddyInvalid={(buddy) => !buddy.name.trim() || !buddy.title.trim()}
+                  saving={false}
+                  reducedMotion={!motion}
+                  patchBuddy={(id, patch) => setTeam((t) => t.map((b) => (b.id === id ? { ...b, ...patch } : b)))}
+                  onRemove={(id) => setTeam((t) => t.filter((b) => b.id !== id))}
                 />
-                <BuddyAvatar
-                  color={member.color}
-                  mood={isHovered ? member.hoverMood : member.restMood}
-                  size={76}
-                  label={`${member.name}, ${member.role}`}
-                />
-                <div className="buddy-node__name">{member.name}</div>
-                <div className="buddy-node__role">{member.role}</div>
               </div>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        </AppFrame>
       </div>
     </section>
   );
